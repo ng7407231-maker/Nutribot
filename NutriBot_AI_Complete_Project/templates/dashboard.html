@@ -1,0 +1,26 @@
+{% extends "base.html" %}
+{% block title %}Dashboard · NutriBot AI{% endblock %}
+{% block content %}
+<section class="hero hero-dashboard">
+  <div><p class="eyebrow">GOOD TO SEE YOU</p><h1>Welcome to <span>NutriBot AI</span></h1><p class="hero-copy">Explore food information, build a clearer plate and learn at your own pace.</p><div class="hero-actions"><a class="button button-primary" href="{{ url_for('chatbot') }}">Ask NutriBot <span>↗</span></a><a class="text-link" href="{{ url_for('food_database') }}">Browse foods →</a></div></div>
+  <div class="hero-orbit" aria-hidden="true"><div class="orbit orbit-one"></div><div class="orbit orbit-two"></div><div class="leaf leaf-a">◜</div><div class="leaf leaf-b">◝</div><div class="hero-fruit">◉</div></div>
+</section>
+<div class="section-heading"><div><p class="eyebrow">YOUR SNAPSHOT</p><h2>Today, at a glance</h2></div><a class="text-link" href="{{ url_for('daily_tracker') }}">Open tracker →</a></div>
+<section class="stat-grid">
+  <div class="stat-card"><span class="stat-icon mint">◈</span><div><span class="stat-label">Foods available</span><strong>{{ food_count }}</strong><small>Searchable local records</small></div></div>
+  <div class="stat-card"><span class="stat-icon peach">◌</span><div><span class="stat-label">Food categories</span><strong>{{ category_count }}</strong><small>Indian and global choices</small></div></div>
+  <div class="stat-card"><span class="stat-icon lilac">✓</span><div><span class="stat-label">Logged today</span><strong>{{ tracked_count }}</strong><small>Saved tracker entries</small></div></div>
+</section>
+<div class="section-heading"><div><p class="eyebrow">EXPLORE</p><h2>Useful tools for everyday choices</h2></div></div>
+<section class="feature-grid">
+  <a class="feature-card feature-green" href="{{ url_for('calorie_calculator') }}"><span class="feature-icon">◌</span><div><h3>Calorie calculator</h3><p>Calculate a transparent portion total from local food records.</p></div><span class="card-arrow">↗</span></a>
+  <a class="feature-card feature-cream" href="{{ url_for('nutrition_checker') }}"><span class="feature-icon">◈</span><div><h3>Nutrition checker</h3><p>See macros, vitamins, minerals and data notes together.</p></div><span class="card-arrow">↗</span></a>
+  <a class="feature-card feature-lilac" href="{{ url_for('meal_suggestions') }}"><span class="feature-icon">◒</span><div><h3>Meal suggestions</h3><p>Browse regional and balanced meal ideas with estimates.</p></div><span class="card-arrow">↗</span></a>
+  <a class="feature-card feature-peach" href="{{ url_for('quiz') }}"><span class="feature-icon">?</span><div><h3>Learn with a quiz</h3><p>Check your nutrition basics in a short, friendly challenge.</p></div><span class="card-arrow">↗</span></a>
+</section>
+<section class="two-column dashboard-bottom">
+  <div class="panel"><div class="panel-heading"><div><p class="eyebrow">RECENTLY LOGGED</p><h2>Today’s food trail</h2></div><a class="text-link" href="{{ url_for('daily_tracker') }}">View all</a></div>{% if recent %}<div class="trail-list">{% for item in recent %}<div class="trail-row"><span class="food-avatar">{{ item.name[0] }}</span><div><strong>{{ item.name }}</strong><small>{{ item.meal_type }} · {{ '%.0f'|format(item.amount) }} {{ item.unit }}</small></div><span class="trail-date">Saved</span></div>{% endfor %}</div>{% else %}<div class="empty-state compact"><span>◌</span><strong>Your tracker is ready</strong><p>Add a food whenever you want to keep a simple record.</p><a class="button button-soft" href="{{ url_for('daily_tracker') }}">Add first entry</a></div>{% endif %}</div>
+  <div class="tip-card"><span class="tip-spark">✦</span><p class="eyebrow">NUTRITION NOTE</p><h2>Small, useful context beats perfect numbers.</h2><p>Use the data notes to see whether a value is a starter reference, recipe estimate or unavailable. Food labels and qualified professionals are best for personal decisions.</p><a class="text-link" href="{{ url_for('nutrition_checker') }}">Read food notes →</a></div>
+</section>
+{% endblock %}
+

@@ -1,0 +1,46 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="NutriBot AI offline food and nutrition knowledge system">
+  <title>{% block title %}NutriBot AI{% endblock %}</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}">
+</head>
+<body>
+  <div class="app-shell">
+    <aside class="sidebar" id="sidebar">
+      <div class="brand"><span class="brand-mark">✦</span><span>NutriBot <em>AI</em></span></div>
+      <p class="brand-subtitle">Food knowledge, made clear.</p>
+      <nav class="nav-list" aria-label="Primary navigation">
+        <a class="nav-link {% if active == 'dashboard' %}active{% endif %}" href="{{ url_for('dashboard') }}"><span>⌂</span> Dashboard</a>
+        <a class="nav-link {% if active == 'calculator' %}active{% endif %}" href="{{ url_for('calorie_calculator') }}"><span>◌</span> Calorie calculator</a>
+        <a class="nav-link {% if active == 'checker' %}active{% endif %}" href="{{ url_for('nutrition_checker') }}"><span>◈</span> Nutrition checker</a>
+        <a class="nav-link {% if active == 'meals' %}active{% endif %}" href="{{ url_for('meal_suggestions') }}"><span>◒</span> Meal suggestions</a>
+        <a class="nav-link {% if active == 'database' %}active{% endif %}" href="{{ url_for('food_database') }}"><span>▦</span> Food database</a>
+        <a class="nav-link {% if active == 'tracker' %}active{% endif %}" href="{{ url_for('daily_tracker') }}"><span>✓</span> Daily tracker</a>
+        <a class="nav-link {% if active == 'chatbot' %}active{% endif %}" href="{{ url_for('chatbot') }}"><span>✦</span> NutriBot chat</a>
+        <a class="nav-link {% if active == 'quiz' %}active{% endif %}" href="{{ url_for('quiz') }}"><span>?</span> Nutrition quiz</a>
+      </nav>
+      <div class="sidebar-note"><span class="status-dot {% if ai_status.configured %}ai-active{% endif %}"></span><div><strong>{% if ai_status.configured %}Hybrid AI + Local{% else %}Offline-first{% endif %}</strong><small>{% if ai_status.configured %}Gemini AI + local food DB.{% else %}Local data. Optional AI key.{% endif %}</small></div></div>
+    </aside>
+    <main class="main-content">
+      <header class="topbar">
+        <button class="icon-button menu-button" id="menuButton" aria-label="Open navigation">☰</button>
+        <form class="global-search" action="{{ url_for('food_database') }}" method="get">
+          <span aria-hidden="true">⌕</span><input name="q" placeholder="Search any food in the local database" aria-label="Search food database">
+        </form>
+        <div class="topbar-actions"><span class="offline-pill"><span class="status-dot"></span> {% if ai_status.configured %}AI + Local mode{% else %}Offline mode{% endif %}</span><div class="avatar">NB</div></div>
+      </header>
+      <div class="page-wrap">
+        {% block content %}{% endblock %}
+      </div>
+      <footer class="footer">NutriBot AI · General nutrition education only · Values may be approximate</footer>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="{{ url_for('static', filename='js/app.js') }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+</html>
+

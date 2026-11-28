@@ -1,0 +1,248 @@
+{% extends "base.html" %}
+{% block title %}NutriBot Chat · NutriBot AI{% endblock %}
+{% block content %}
+<div class="page-heading">
+  <div>
+    <p class="eyebrow">HYBRID AI + LOCAL NUTRITION GUIDE</p>
+    <h1>Ask NutriBot</h1>
+    <p id="chatSubtitle">
+      {% if ai_status.configured %}
+        Connected to Gemini AI ({{ ai_status.model }}) grounded with your local SQLite food database.
+      {% else %}
+        Running on the local SQLite database. Connect a free Gemini API key to answer questions about any food worldwide.
+      {% endif %}
+    </p>
+  </div>
+  <div class="chat-toolbar-actions">
+    <button class="button button-soft" id="openAiSettings" type="button">⚙ AI settings</button>
+    <button class="button button-soft" id="clearChat" type="button">Clear chat</button>
+  </div>
+</div>
+
+<section class="chat-layout">
+  <div class="chat-panel panel">
+    <div class="chat-head">
+      <div class="bot-avatar">✦</div>
+      <div>
+        <strong>NutriBot</strong>
+        <small id="chatModeLabel">
+          <span class="status-dot"></span>
+          {% if ai_status.configured %}
+            Gemini AI + Local DB ready ({{ ai_status.model }})
+          {% else %}
+            Local DB only · Add a Gemini key for any food
+          {% endif %}
+        </small>
+      </div>
+      <span class="tag chat-mode-badge" id="chatModeBadge">
+        {% if ai_status.configured %}Live AI enabled{% else %}Offline mode{% endif %}
+      </span>
+    </div>
+
+    <div class="chat-messages" id="chatMessages">
+      <div class="chat-bubble bot">
+        <strong>Hello! I’m NutriBot.</strong><br>
+        {% if ai_status.configured %}
+          Ask me about <em>any</em> food, dish, recipe, portion, nutrient, or meal comparison—I’ll use verified local database records when available and Gemini AI for everything else.
+        {% else %}
+          Ask about foods in the local database, nutrients, or comparisons. Want me to answer questions about <strong>any</strong> food or dish? Click <strong>AI settings</strong> to add a free Gemini API key.
+        {% endif %}
+      </div>
+    </div>
+
+    <form class="chat-input-row" id="chatForm">
+      <input class="input" id="chatInput" placeholder="Ask about any food, dish, recipe, or nutrition question…" autocomplete="off">
+      <button class="button button-primary" type="submit">Send <span>↗</span></button>
+    </form>
+  </div>
+
+  <aside class="chat-aside">
+    <div class="panel">
+      <p class="eyebrow">TRY ASKING ANYTHING</p>
+      <div class="prompt-list">
+        <button type="button" data-prompt="How many calories and protein are in a chicken shawarma wrap?">How many calories in a chicken shawarma wrap?</button>
+        <button type="button" data-prompt="Compare apple and banana">Compare apple and banana</button>
+        <button type="button" data-prompt="Give me 3 high-protein vegetarian Indian dinner ideas">High-protein vegetarian Indian dinners</button>
+        <button type="button" data-prompt="What are the nutrition benefits of quinoa vs white rice?">Quinoa vs white rice nutrition</button>
+        <button type="button" data-prompt="Tell me about ragi mudde">Tell me about ragi mudde</button>
+      </div>
+    </div>
+
+    <div class="panel ai-status-card">
+      <p class="eyebrow">AI ENGINE</p>
+      <p id="aiStatusSummary">
+        {% if ai_status.configured %}
+          <strong>Active:</strong> {{ ai_status.model }} ({{ ai_status.masked_key }}).
+        {% else %}
+          <strong>Not configured:</strong> Local DB handles 100+ starter foods. Add a free Gemini key for unlimited food Q&amp;A.
+        {% endif %}
+      </p>
+      <button class="button button-soft full-width" id="asideAiSettings" type="button">Configure Gemini AI</button>
+    </div>
+
+    <div class="panel safety-card">
+      <p class="eyebrow">A CLEAR LIMIT</p>
+      <p>NutriBot provides general nutrition education only and does not diagnose, treat, or cure health conditions. Local database missing values are labelled instead of guessed.</p>
+    </div>
+  </aside>
+</section>
+
+<div class="modal" id="aiSettingsModal" hidden>
+  <div class="modal-card">
+    <div class="panel-heading">
+      <div>
+        <p class="eyebrow">GEMINI AI CONFIGURATION</p>
+        <h2>Enable Any-Food Q&amp;A</h2>
+        <p class="small-note">Get a free API key from Google AI Studio (aistudio.google.com) and save it locally in SQLite.</p>
+      </div>
+      <button class="icon-button" id="closeAiModal" type="button" aria-label="Close AI settings">✕</button>
+    </div>
+    <form id="aiSettingsForm">
+      <div class="form-group">
+        <label for="geminiApiKey">Gemini API Key</label>
+        <input class="input" id="geminiApiKey" type="password" placeholder="Paste your Gemini API key (AIza... or AQ....)" autocomplete="off">
+        <small class="small-note" id="savedKeyHint"></small>
+      </div>
+      <div class="form-group">
+        <label for="geminiModel">Gemini Model</label>
+        <select class="input" id="geminiModel">
+          <option value="gemini-flash-latest">gemini-flash-latest (Recommended · Auto-switches if busy)</option>
+          <option value="gemini-flash-lite-latest">gemini-flash-lite-latest (Fast &amp; high availability)</option>
+          <option value="gemini-2.5-flash">gemini-2.5-flash</option>
+          <option value="gemini-2.5-pro">gemini-2.5-pro</option>
+        </select>
+      </div>
+      <div class="modal-actions">
+        <button class="button button-ghost" id="clearApiKeyBtn" type="button">Use Offline Mode Only</button>
+        <button class="button button-primary" type="submit">Save AI Settings</button>
+      </div>
+    </form>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script>
+const chatMessages = document.querySelector('#chatMessages');
+const chatInput = document.querySelector('#chatInput');
+const aiModal = document.querySelector('#aiSettingsModal');
+const apiKeyInput = document.querySelector('#geminiApiKey');
+const modelSelect = document.querySelector('#geminiModel');
+const savedKeyHint = document.querySelector('#savedKeyHint');
+let chatHistory = [];
+
+function formatBotText(text) {
+  let html = escapeHtml(text);
+  html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
+  html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
+  html = html.replace(/\n/g, '<br>');
+  return html;
+}
+
+function addChat(text, who, meta = {}) {
+  const div = document.createElement('div');
+  div.className = 'chat-bubble ' + who;
+  let body = who === 'bot' ? formatBotText(text) : escapeHtml(text).replace(/\n/g, '<br>');
+  if (who === 'bot' && meta.mode) {
+    const label = meta.mode === 'gemini'
+      ? (meta.matches && meta.matches.length ? '✦ Gemini AI + Local DB' : '✦ Gemini AI')
+      : '◌ Local DB';
+    body += `<div class="chat-source-tag">${escapeHtml(label)}</div>`;
+  }
+  if (who === 'bot' && meta.warning) {
+    body += `<div class="chat-warning-note">${escapeHtml(meta.warning)}</div>`;
+  }
+  div.innerHTML = body;
+  chatMessages.appendChild(div);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function applyAiStatusUI(status) {
+  const configured = Boolean(status.configured);
+  const model = status.model || 'gemini-flash-latest';
+  document.querySelector('#chatModeBadge').textContent = configured ? 'Live AI enabled' : 'Offline mode';
+  document.querySelector('#chatModeLabel').innerHTML = `<span class="status-dot"></span> ${
+    configured ? `Gemini AI + Local DB ready (${escapeHtml(model)})` : 'Local DB only · Add a Gemini key for any food'
+  }`;
+  document.querySelector('#chatSubtitle').textContent = configured
+    ? `Connected to Gemini AI (${model}) grounded with your local SQLite food database.`
+    : 'Running on the local SQLite database. Connect a free Gemini API key to answer questions about any food worldwide.';
+  document.querySelector('#aiStatusSummary').innerHTML = configured
+    ? `<strong>Active:</strong> ${escapeHtml(model)} (${escapeHtml(status.masked_key || 'configured')}).`
+    : '<strong>Not configured:</strong> Local DB handles 100+ starter foods. Add a free Gemini key for unlimited food Q&amp;A.';
+  modelSelect.value = [...modelSelect.options].some(opt => opt.value === model) ? model : 'gemini-flash-latest';
+  savedKeyHint.textContent = configured
+    ? `Current key: ${status.masked_key || 'configured'} (${status.source === 'environment' ? 'from environment/.env' : 'saved locally'}).`
+    : 'No API key saved yet.';
+}
+
+async function openAiModal() {
+  const status = await nbApi('/api/chat/config');
+  applyAiStatusUI(status);
+  apiKeyInput.value = '';
+  aiModal.hidden = false;
+  apiKeyInput.focus();
+}
+
+document.querySelector('#openAiSettings').onclick = openAiModal;
+document.querySelector('#asideAiSettings').onclick = openAiModal;
+document.querySelector('#closeAiModal').onclick = () => { aiModal.hidden = true; };
+aiModal.onclick = e => { if (e.target === aiModal) aiModal.hidden = true; };
+
+document.querySelector('#aiSettingsForm').onsubmit = async e => {
+  e.preventDefault();
+  const payload = { model: modelSelect.value };
+  const typedKey = apiKeyInput.value.trim();
+  if (typedKey) payload.api_key = typedKey;
+  const res = await nbApi('/api/chat/config', { method: 'POST', body: JSON.stringify(payload) });
+  if (res.error) { nbToast(res.error); return; }
+  applyAiStatusUI(res);
+  aiModal.hidden = true;
+  nbToast(res.configured ? 'Gemini AI settings saved!' : 'Settings updated (offline mode).');
+};
+
+document.querySelector('#clearApiKeyBtn').onclick = async () => {
+  const res = await nbApi('/api/chat/config', { method: 'POST', body: JSON.stringify({ clear_key: true, model: modelSelect.value }) });
+  if (res.error) { nbToast(res.error); return; }
+  applyAiStatusUI(res);
+  aiModal.hidden = true;
+  nbToast('Switched to offline local DB mode.');
+};
+
+document.querySelector('#chatForm').onsubmit = async e => {
+  e.preventDefault();
+  const message = chatInput.value.trim();
+  if (!message) return;
+  addChat(message, 'user');
+  chatInput.value = '';
+  const pending = document.createElement('div');
+  pending.className = 'chat-bubble bot typing';
+  pending.textContent = 'Thinking…';
+  chatMessages.appendChild(pending);
+  chatMessages.scrollTop = chatMessages.scrollHeight;
+
+  const data = await nbApi('/api/chat', {
+    method: 'POST',
+    body: JSON.stringify({ message, history: chatHistory.slice(-10) })
+  });
+  pending.remove();
+  if (data.error) {
+    addChat(data.error, 'bot');
+    return;
+  }
+  addChat(data.reply, 'bot', { mode: data.mode, matches: data.matches, warning: data.warning });
+  chatHistory.push({ role: 'user', text: message });
+  chatHistory.push({ role: 'model', text: data.reply });
+};
+
+document.querySelectorAll('[data-prompt]').forEach(btn => {
+  btn.onclick = () => {
+    chatInput.value = btn.dataset.prompt;
+    chatInput.focus();
+  };
+});
+
+document.querySelector('#clearChat').onclick = () => {
+  chatHistory = [];
+  chatMessages.innerHTML = '<div class="chat-bubble bot">Chat cleared. Ask me about any food, dish, nutrient, recipe, or comparison.</div>';
+};
+</script>{% endblock %}
+
